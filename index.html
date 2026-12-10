@@ -436,16 +436,17 @@ function tick(){
   raf=parts.length?requestAnimationFrame(tick):0;
 }
 
-/* 효과음: 파일 재생 방식 (assets/*.wav) */
-const SOUND=true,SFX={};let unlocked=false;
-["drumroll","ding","fanfare","beep","gong"].forEach(k=>{try{const a=new Audio("assets/"+k+".wav");a.preload="auto";SFX[k]=a}catch(e){}});
+/* 효과음: Epidemic Sound 파일을 겹쳐서 재생 (assets/sfx_*.mp3) */
+const SOUND=true,SFX={};let unlocked=false,sfxTimers=[];
+["snare_cymbal","timpani","applause","trumpet","confetti","cheer","sparkle","success"].forEach(k=>{try{const a=new Audio("assets/sfx_"+k+".mp3");a.preload="auto";SFX[k]=a}catch(e){}});
 function audio(){if(!SOUND||unlocked)return;unlocked=true;Object.values(SFX).forEach(a=>{try{a.muted=true;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false;unlocked=false});else{a.pause();a.muted=false}}catch(e){a.muted=false}})}
-function sfx(k){if(!SOUND)return;const a=SFX[k];if(!a)return;try{a.muted=false;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{const b=document.getElementById("snd");if(b){b.hidden=false;b.textContent="소리가 막혀 있어요 · 여기를 한 번 눌러주세요"}})}catch(e){}}
-function drumroll(){sfx("drumroll")}
-function fanfare(){sfx("fanfare")}
-function ding(){sfx("ding")}
-function beep(){sfx("beep")}
-function gong(){sfx("gong")}
+function sfx(k,vol,delay){if(!SOUND)return;const go=()=>{const a=SFX[k];if(!a)return;try{a.muted=false;a.volume=vol==null?1:vol;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{const b=document.getElementById("snd");if(b){b.hidden=false;b.textContent="소리가 막혀 있어요 · 여기를 한 번 눌러주세요"}})}catch(e){}};if(delay)sfxTimers.push(setTimeout(go,delay));else go()}
+function stopSfx(){sfxTimers.forEach(clearTimeout);sfxTimers=[];Object.values(SFX).forEach(a=>{try{a.pause()}catch(e){}})}
+function drumroll(){stopSfx();sfx("timpani",.9,400);sfx("snare_cymbal",1,2100)}
+function fanfare(){sfx("confetti",1);sfx("trumpet",.85,80);sfx("cheer",.75,350)}
+function ding(){stopSfx();sfx("sparkle",.9);sfx("applause",.55,500)}
+function beep(){}
+function gong(){sfx("success",.9)}
 
 /* ---------- 영상 미리 받기 ---------- */
 const V1="https://d8j0ntlcm91z4.cloudfront.net/user_3BQHlmYJeAU5gRPQghW98yx6oEH/hf_20261210_053707_b5cd3d06-76cc-47cf-bb00-cdca64e3be76.mp4",V4="https://d8j0ntlcm91z4.cloudfront.net/user_3BQHlmYJeAU5gRPQghW98yx6oEH/hf_20261210_053708_e60a40cd-b5d7-45e9-961c-26ba168953e8.mp4";
