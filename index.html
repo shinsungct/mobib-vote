@@ -388,7 +388,8 @@ function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.togg
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 
 let st={phase:"ready",total:0,step:0,remaining:null},endAt=0;
-function take(s){st=s;endAt=s.remaining!=null?Date.now()+s.remaining*1000:0}
+let curRound=null;
+function take(s){st=s;if(s&&s.round!=null)curRound=s.round;endAt=s.remaining!=null?Date.now()+s.remaining*1000:0}
 const left=()=>endAt?Math.max(0,(endAt-Date.now())/1000):0;
 
 const fx=$("fx"),ctx=fx.getContext("2d");let parts=[],raf=0;
@@ -437,18 +438,22 @@ $("grid").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)r
 $("q").addEventListener("input",renderGrid);
 $("go").addEventListener("click",()=>{if(!picked)return;$("cname").textContent=picked+" 님";$("verr").textContent="";$("confirm").classList.add("on")});
 $("back").addEventListener("click",()=>$("confirm").classList.remove("on"));
-function voterId(){let v=store.get("mobib26_voter");if(!v){v=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));store.set("mobib26_voter",v)}return v}
+const doneKey=()=>"mobib26_done_r"+curRound;
+function voterId(){const k="mobib26_voter_r"+curRound;let v=store.get(k);if(!v){v=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));store.set(k,v)}return v}
 $("send").addEventListener("click",async()=>{
   const b=$("send");b.disabled=true;b.textContent="보내는 중…";$("verr").textContent="";
   try{
     const r=await rpc("cast_vote",{p_voter:voterId(),p_name:picked});
-    if(r==="ok"||r==="dup"){store.set("mobib26_done",r==="ok"?picked:"1");$("confirm").classList.remove("on");showDone(r==="dup")}
+    if(r==="ok"||r==="dup"){store.set(doneKey(),r==="ok"?picked:"1");$("confirm").classList.remove("on");showDone(r==="dup")}
     else if(r==="closed"){$("verr").textContent="투표가 마감되었어요.";vstate()}
     else $("verr").textContent="후보 이름을 다시 골라주세요.";
   }catch(e){$("verr").textContent="연결이 불안정해요. 잠시 후 다시 눌러주세요."}
   b.disabled=false;b.textContent="투표하기";
 });
-function showDone(dup){clearInterval(vpoll);show("done");const v=$("dvid");preload(v,V1);playIn(v,()=>{$("dvbox").classList.add("on");$("dance").style.display="none"});if(dup)$("dtitle").textContent="이미 투표하셨어요.";setTimeout(()=>confetti(140),250)}
+let dpoll=0,doneRound=null;
+function showDone(dup){clearInterval(vpoll);clearInterval(dpoll);doneRound=curRound;$("dtitle").textContent=dup?"이미 투표하셨어요.":"투표가 완료되었습니다.";
+  dpoll=setInterval(async()=>{try{take(await rpc("vote_status"))}catch(e){return}if(curRound!==doneRound){clearInterval(dpoll);picked=null;$("pick").textContent="이름을 하나 골라주세요.";$("go").disabled=true;$("q").value="";startVote()}},4000);
+  show("done");const v=$("dvid");preload(v,V1);playIn(v,()=>{$("dvbox").classList.add("on");$("dance").style.display="none"});if(dup)$("dtitle").textContent="이미 투표하셨어요.";setTimeout(()=>confetti(140),250)}
 function vpaint(){
   const p=st.phase,w=$("wait");
   if(p==="voting"){w.classList.remove("on");const s=left();$("vt").hidden=false;$("vt").textContent="남은 시간 "+mmss(s);$("vt").classList.toggle("hot",s<=10)}
@@ -456,7 +461,7 @@ function vpaint(){
     if(p==="ready"){$("wt").textContent="곧 투표가 시작됩니다";$("wp").innerHTML="진행자가 투표를 시작하면 이 화면이 자동으로 열려요.<br>화면을 켜둔 채 잠시만 기다려주세요."}
     else{$("wt").textContent="투표가 마감되었습니다";$("wp").innerHTML="참여해 주셔서 감사합니다.<br>결과는 무대 화면에서 공개됩니다."}}
 }
-async function vstate(){try{take(await rpc("vote_status"))}catch(e){}vpaint()}
+async function vstate(){try{take(await rpc("vote_status"))}catch(e){}if(curRound!=null&&store.get(doneKey())&&$("vote").classList.contains("on"))return showDone(false);vpaint()}
 function startVote(){
   preload($("dvid"),V1);
   show("vote");renderGrid();vstate();clearInterval(vpoll);
@@ -581,8 +586,8 @@ $("aNext").addEventListener("click",e=>act("admin_step",{p_step:st.step+1},e.cur
 $("aPrev").addEventListener("click",e=>act("admin_step",{p_step:Math.max(0,st.step-1)},e.currentTarget));
 $("aReset").addEventListener("click",async e=>{
   if(Date.now()-resetArm>4000){resetArm=Date.now();e.currentTarget.textContent="정말 지울까요? 한 번 더 누르세요";return}
-  const ok=await act("admin_reset",{},e.currentTarget);e.currentTarget.textContent="모든 표 지우고 처음부터";
-  if(ok){res=null;$("aRes").hidden=true;arefresh()}
+  const btn=e.currentTarget;const ok=await act("admin_reset",{},btn);btn.textContent="모든 표 지우고 처음부터";
+  if(ok){res=null;$("aRes").hidden=true;arefresh();$("aerr").textContent="초기화했어요. 모든 휴대폰이 다시 투표할 수 있어요."}
 });
 function startAdmin(){show("admin");if(pin)openPanel()}
 
@@ -601,12 +606,11 @@ function startDemo(){
 }
 /* ---------- 라우팅 ---------- */
 function route(){
-  [vpoll,spoll,apoll].forEach(clearInterval);
+  [vpoll,spoll,apoll,dpoll].forEach(clearInterval);
   const h=location.hash;
   if(h==="#stage")return startStage();
   if(h==="#admin")return startAdmin();
   if(h==="#demo")return startDemo();
-  if(store.get("mobib26_done"))return showDone(false);
   startVote();
 }
 addEventListener("hashchange",route);route();
