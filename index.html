@@ -214,6 +214,7 @@ body{word-break:keep-all;background:var(--navy);color:var(--ink);font:16px/1.55 
   </div>
  </div>
   <div class="rot">휴대폰을 가로로 돌리면 크게 보여요</div>
+  <button class="snd" id="snd">효과음 켜기 · 여기를 한 번 눌러주세요</button>
 </section>
 
 <style>
@@ -410,7 +411,7 @@ function tick(){
 
 let ac=null;
 function audio(){if(!SOUND)return null;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}if(ac.state!=="running")ac.resume()}catch(e){ac=null}return ac}
-const SOUND=false;
+const SOUND=true;
 const live=()=>{if(!SOUND||!ac)return false;if(ac.state!=="running"){try{ac.resume()}catch(e){}}return ac.state!=="closed"};
 function noiseHit(t,vol,dur,freq){const a=ac,b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=.8;const g=a.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start(t)}
 function boom(t,vol){const a=ac,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.4);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.5)}
@@ -494,6 +495,7 @@ function startStage(){
   show("stage");drawQR();srefresh();clearInterval(spoll);
   let n=0;spoll=setInterval(()=>{if(++n%3===0||$("reveal").classList.contains("on"))srefresh();else if(!$("reveal").classList.contains("on"))spaint()},500);
 }
+$("snd").addEventListener("click",e=>{e.stopPropagation();audio();setTimeout(()=>{ding()},60);$("snd").textContent="효과음이 켜졌어요";setTimeout(()=>{$("snd").hidden=true},1500)});
 document.addEventListener("pointerdown",()=>{if(location.hash==="#stage"||location.hash==="#demo")audio()});
 
 /* ---------- 발표 ---------- */
@@ -601,7 +603,7 @@ function startDemo(){
   $("l1").textContent="1위는";$("n1").textContent=G[0].names.join(" · ")+" 님";$("v1").textContent=`${G[0].votes}표 · 축하드립니다`;
   $("pod").innerHTML=G.slice(0,3).map((g,i)=>`<div><b>${i+1}위</b>${esc(g.names.join(" · "))}</div>`).join("");
   loaded=true;show("reveal");shown=-1;go(0);
-  $("rhint").textContent="미리보기 · 화면을 눌러 다음 단계로";
+  $("rhint").textContent="미리보기 · 화면을 눌러 다음 단계로 (소리가 나요, 볼륨을 올려주세요)";
 }
 /* ---------- 라우팅 ---------- */
 function route(){
