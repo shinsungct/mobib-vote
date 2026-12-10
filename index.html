@@ -637,7 +637,6 @@ function route(){
   const h=location.hash;
   if(h==="#stage")return startStage();
   if(h==="#admin")return startAdmin();
-  if(h==="#demo")return startDemo();
   startVote();
 }
 addEventListener("hashchange",route);route();
