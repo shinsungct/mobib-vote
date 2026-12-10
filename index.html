@@ -621,7 +621,7 @@ function startAdmin(){show("admin");if(pin)openPanel()}
 /* ---------- 발표 미리보기 (샘플 결과) ---------- */
 function startDemo(){
   preload($("rvid"),V4);preload($("wvid"),V1);resetReveal();
-  const sample=[{name:"김모비",votes:12},{name:"박송년",votes:8},{name:"이파티",votes:5},{name:"최연말",votes:3},{name:"정축하",votes:2}];
+  const sample=[{name:"모비브",votes:12},{name:"박송년",votes:8},{name:"이파티",votes:5},{name:"최연말",votes:3},{name:"정축하",votes:2}];
   const b=buildSteps(sample);steps=b.steps;const G=b.groups;
   $("rtotal").textContent=`총 ${b.total}표가 모였습니다. (미리보기용 샘플 결과)`;
   const fill=(k,g)=>{const el=$("n"+k);el.textContent=g.names.map(n=>n+" 님").join(" · ");el.classList.toggle("multi",g.names.length>1);$("v"+k).textContent=`${g.votes}표`+(g.names.length>1?" · 공동 수상":"")};
