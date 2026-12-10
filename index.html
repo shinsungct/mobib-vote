@@ -131,7 +131,9 @@ body{word-break:keep-all;background:var(--navy);color:var(--ink);font:16px/1.55 
 #done .ok{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--navy);font-size:34px;font-weight:900;margin-top:22px;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
 #done h2{font-size:32px;margin:14px 0 8px;line-height:1.2}
-#done .msg{font-size:18px;line-height:1.6;margin:0 auto;max-width:22em;color:#F2EEE6}
+#done .msg{font-size:18px;line-height:1.6;margin:0 auto;max-width:20em;color:#F2EEE6}
+#done .msg span{display:block;text-wrap:balance}
+#done .msg span+span{margin-top:4px}
 #done .msg b{color:var(--gold)}
 #done .sub{margin-top:22px;font-size:14px;color:#AEB6CF}
 #done .script{font-size:46px;color:#FF6B8B;margin-top:16px}
@@ -140,7 +142,7 @@ body{word-break:keep-all;background:var(--navy);color:var(--ink);font:16px/1.55 
   <div class="dwrap">
     <div class="ok" aria-hidden="true">✓</div>
     <h2 class="jua" id="dtitle">투표가 완료되었습니다!</h2>
-    <p class="msg" id="dmsg">소중한 한 표 고맙습니다.<br><b>2027년에도</b> 우리 모비브 활성화를 위해<br>함께해주세요.</p>
+    <p class="msg" id="dmsg"><span>소중한 한 표 고맙습니다.</span><span><b>2027년에도</b> 우리 모비브 활성화를 위해 함께해주세요.</span></p>
     <div class="vbox" id="dvbox"><video id="dvid" muted playsinline loop preload="auto"></video></div>
     <div class="dance" id="dance">
       <div class="notes" aria-hidden="true"><span style="left:8%;bottom:40px">♪</span><span style="right:10%;bottom:60px;animation-delay:.9s">♫</span><span style="left:46%;bottom:150px;animation-delay:1.6s">✦</span></div>
