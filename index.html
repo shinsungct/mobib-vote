@@ -324,7 +324,7 @@ body{word-break:keep-all;background:var(--navy);color:var(--ink);font:16px/1.55 
 .live div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 4px}
 .live b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
 .live span{display:block;font-size:12px;color:var(--mute);margin-top:4px}
-#aTime{color:var(--ink)}#aTime.on{color:#B7861C}
+#aTime{color:var(--ink)}#aTime.on{color:#B7861C}#aTime.free{font-size:15px;color:var(--mute)}
 .dot{width:8px;height:8px;border-radius:50%;background:#B3B8C8;flex:none}
 .dot.voting{background:#1F9D63}.dot.closed{background:var(--red)}.dot.reveal{background:#B7861C}
 .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
@@ -366,10 +366,9 @@ body{word-break:keep-all;background:var(--navy);color:var(--ink);font:16px/1.55 
       </div>
       <div class="pane">
         <h3>1. 투표 시작</h3>
-        <div class="seg" id="dur"><button data-s="60">1분</button><button data-s="120">2분</button><button data-s="180" class="sel">3분</button><button data-s="300">5분</button><button data-s="600">10분</button></div>
         <button class="btn pri full" id="aStart">투표 시작</button>
-        <div class="row2"><button class="btn sec" id="aExt">1분 연장</button><button class="btn dan" id="aClose">지금 마감</button></div>
-        <p class="tip">시간이 다 되면 자동으로 마감됩니다.</p>
+        <div class="row2"><button class="btn sec" id="aExt">1분 남음 알리기</button><button class="btn dan" id="aClose">지금 마감</button></div>
+        <p class="tip" id="aTip">시간 제한 없이 열려 있어요. 마무리할 때 '1분 남음 알리기'를 누르면 빔에 1분 카운트다운이 뜨고, 끝나면 자동으로 마감돼요.</p>
       </div>
       <div class="pane">
         <h3>2. 결과</h3>
@@ -483,7 +482,7 @@ function showDone(dup){clearInterval(vpoll);clearInterval(dpoll);doneRound=curRo
   show("done");const v=$("dvid");preload(v,V1);playIn(v,()=>{$("dvbox").classList.add("on");$("dance").style.display="none"});if(dup)$("dtitle").textContent="이미 투표하셨어요.";setTimeout(()=>confetti(140),250)}
 function vpaint(){
   const p=st.phase,w=$("wait");
-  if(p==="voting"){w.classList.remove("on");const s=left();$("vt").hidden=false;$("vt").textContent="남은 시간 "+mmss(s);$("vt").classList.toggle("hot",s<=10)}
+  if(p==="voting"){w.classList.remove("on");const s=left();$("vt").hidden=st.remaining==null;$("vt").textContent="마감까지 "+mmss(s);$("vt").classList.toggle("hot",s<=10)}
   else{$("vt").hidden=true;w.classList.add("on");$("confirm").classList.remove("on");
     if(p==="ready"){$("wt").textContent="곧 투표가 시작됩니다";$("wp").innerHTML="진행자가 투표를 시작하면 이 화면이 자동으로 열려요.<br>화면을 켜둔 채 잠시만 기다려주세요."}
     else{$("wt").textContent="투표가 마감되었습니다";$("wp").innerHTML="참여해 주셔서 감사합니다.<br>결과는 무대 화면에서 공개됩니다."}}
@@ -504,10 +503,11 @@ function drawQR(){
 function spaint(){
   const p=st.phase,tl=$("tl");
   $("cnt").innerHTML=`${Number(st.total)||0}<small>명 참여</small>`;
-  if(p==="voting"){const s=left();tl.hidden=false;tl.classList.remove("done");tl.textContent=mmss(s);tl.classList.toggle("hot",s<=10);$("sst").textContent="투표가 진행 중입니다. 지금 QR을 찍어주세요.";
+  if(p==="voting"&&st.remaining==null){tl.hidden=true;tl.classList.remove("done","hot");$("sst").textContent="투표가 진행 중입니다. QR을 찍고 투표해주세요.";lastBeep=-1}
+  else if(p==="voting"){const s=left();tl.hidden=false;tl.classList.remove("done");tl.textContent=mmss(s);tl.classList.toggle("hot",s<=10);$("sst").textContent=s>10?"1분 남았습니다. 아직 안 하신 분은 서둘러 투표해주세요.":"곧 마감합니다.";
     const c=Math.ceil(s);if(c<=5&&c>0&&c!==lastBeep){lastBeep=c;beep(false)}}
   else if(p==="ready"){tl.hidden=true;$("sst").textContent="곧 투표가 시작됩니다. QR을 미리 찍어두세요."}
-  else{tl.hidden=false;tl.classList.remove("hot");tl.classList.add("done");tl.textContent="투표 마감";$("sst").textContent="참여해 주셔서 감사합니다. 곧 결과를 발표합니다."}
+  else{tl.hidden=false;tl.classList.remove("hot");tl.classList.add("done");tl.textContent="투표 마감";$("sst").textContent="투표를 마감합니다. 참여해 주셔서 감사합니다."}
   if(p==="closed"&&wasPhase==="voting"){gong();confetti(80)}
   wasPhase=p;
 }
@@ -583,7 +583,8 @@ async function act(fn,args,btn){
 }
 function apaint(){
   const p=st.phase;$("aPhase").textContent=PH[p]||p;$("aDot").className="dot "+p;$("aTime").classList.toggle("on",p==="voting");$("aCnt").textContent=Number(st.total)||0;
-  $("aTime").textContent=p==="voting"?mmss(left()):"--:--";
+  $("aTime").textContent=p==="voting"?(st.remaining==null?"제한 없음":mmss(left())):"--:--";
+  $("aExt").textContent=p==="voting"&&st.remaining!=null?"1분 연장":"1분 남음 알리기";$("aTime").classList.toggle("free",p==="voting"&&st.remaining==null);
   $("aStart").textContent=p==="voting"?"투표 진행 중":(p==="ready"?"투표 시작":"다시 투표 시작");
   $("aStart").disabled=p==="voting"||p==="reveal";
   $("aExt").disabled=p!=="voting";$("aClose").disabled=p!=="voting";
@@ -601,8 +602,7 @@ $("pinok").addEventListener("click",async()=>{
   try{await rpc("get_results",{p_pin:p});pin=p;sess.set("mobib26_pin",p);openPanel()}catch(e){$("perr").textContent="PIN이 맞지 않아요."}
 });
 $("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("pinok").click()});
-$("dur").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;dur=+b.dataset.s;[...$("dur").children].forEach(c=>c.classList.toggle("sel",c===b))});
-$("aStart").addEventListener("click",e=>{res=null;$("aRes").hidden=true;act("admin_start",{p_seconds:dur},e.currentTarget)});
+$("aStart").addEventListener("click",e=>{res=null;$("aRes").hidden=true;act("admin_open",{},e.currentTarget)});
 $("aExt").addEventListener("click",e=>act("admin_extend",{p_seconds:60},e.currentTarget));
 $("aClose").addEventListener("click",e=>act("admin_close",{},e.currentTarget));
 $("aPeek").addEventListener("click",async e=>{
