@@ -126,8 +126,8 @@ body{word-break:keep-all;background:var(--navy);color:var(--ink);font:16px/1.55 
 .stagefloor{height:14px;background:var(--gold);border-radius:8px;max-width:340px;margin:0 auto;opacity:.9}
 .notes span{position:absolute;color:var(--gold);font-size:26px;animation:float 2.6s ease-in infinite}
 @keyframes float{0%{transform:translateY(20px);opacity:0}20%{opacity:1}100%{transform:translateY(-120px) rotate(25deg);opacity:0}}
-.vbox{display:none;width:min(78vw,300px);aspect-ratio:9/16;margin:16px auto 0;border-radius:22px;overflow:hidden;border:3px dotted var(--gold);background:var(--navy2)}
-.vbox.on{display:block}.vbox video{width:100%;height:100%;object-fit:cover;display:block}
+.vbox{display:none;width:min(90vw,460px);max-height:62vh;aspect-ratio:var(--ar,9/16);margin:16px auto 0;border-radius:22px;overflow:hidden;border:3px dotted var(--gold);background:var(--navy2)}
+.vbox.on{display:block}.vbox video{width:100%;height:100%;object-fit:contain;display:block}
 #done .ok{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--navy);font-size:34px;font-weight:900;margin-top:22px;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
 #done h2{font-size:32px;margin:14px 0 8px;line-height:1.2}
@@ -241,7 +241,7 @@ body{word-break:keep-all;background:var(--navy);color:var(--ink);font:16px/1.55 
 .drum .cd{font-size:300px;color:#fff;line-height:1;margin-top:18px;min-height:1.1em}
 .drum .cd.pulse{animation:cd .9s ease-out}
 @keyframes cd{0%{transform:scale(1.8);opacity:0}30%{opacity:1}100%{transform:scale(1);opacity:1}}
-.win .wbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s}
+.win .wbg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--navy2);opacity:0;transition:opacity .8s}
 .win .wbg.on{opacity:1}
 .win .wshade{position:absolute;inset:0;background:rgba(14,22,45,.45);opacity:0;transition:opacity .8s}
 .win .wbg.on+.wshade{opacity:1}
@@ -407,7 +407,8 @@ function gong(){if(!live())return;const t=ac.currentTime;boom(t,.8);tone(392,t,.
 /* ---------- 영상 미리 받기 ---------- */
 const V1="https://d8j0ntlcm91z4.cloudfront.net/user_3BQHlmYJeAU5gRPQghW98yx6oEH/hf_20261210_053707_b5cd3d06-76cc-47cf-bb00-cdca64e3be76.mp4",V4="https://d8j0ntlcm91z4.cloudfront.net/user_3BQHlmYJeAU5gRPQghW98yx6oEH/hf_20261210_053708_e60a40cd-b5d7-45e9-961c-26ba168953e8.mp4";
 function preload(el,src){if(el.dataset.src)return;el.dataset.src=src;el.src=src;try{el.load()}catch(e){}}
-function playIn(el,onReady){const go=()=>{const p=el.play();if(p&&p.catch)p.catch(()=>{});onReady&&onReady()};if(el.readyState>=3)go();else el.addEventListener("canplay",go,{once:true})}
+function fitVideo(el){const w=el.videoWidth,h=el.videoHeight;if(!w||!h)return;const box=el.parentElement;if(box&&box.classList.contains("vbox")){box.style.setProperty("--ar",w+"/"+h);box.style.width=w>=h?"min(92vw,520px)":"min(78vw,320px)"}if(el.classList.contains("wbg"))el.style.objectFit=Math.abs(w/h-16/9)<.08?"cover":"contain"}
+function playIn(el,onReady){el.addEventListener("loadedmetadata",()=>fitVideo(el),{once:true});if(el.readyState>=1)fitVideo(el);const go=()=>{const p=el.play();if(p&&p.catch)p.catch(()=>{});onReady&&onReady()};if(el.readyState>=3)go();else el.addEventListener("canplay",go,{once:true})}
 /* ---------- 참석자 투표 ---------- */
 let picked=null,vpoll=0;
 function split(n){const m=n.match(/^(.+?)\((.+)\)$/);return m?[m[1],m[2]]:[n,""]}
