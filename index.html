@@ -345,6 +345,10 @@ body{word-break:keep-all;background:var(--navy);color:var(--ink);font:16px/1.55 
 .tip{font-size:13px;color:var(--mute);margin:12px 0 0}
 #admin .search{letter-spacing:.3em;border:1px solid var(--line)}
 .gap8{margin-top:8px}
+.steps{display:grid;gap:8px}
+.steps .btn{display:flex;align-items:center;justify-content:space-between;padding:0 16px;text-align:left}
+.steps .btn small{font-size:13px;font-weight:500;opacity:.75}
+.steps .btn.now{background:var(--navy);color:#fff;border-color:var(--navy)!important}
 </style>
 <section id="admin" class="view">
   <div class="awrap">
@@ -374,10 +378,9 @@ body{word-break:keep-all;background:var(--navy);color:var(--ink);font:16px/1.55 
         <button class="btn pri full gap8" id="aReveal">결과 보기 · 빔에서 발표 시작</button>
       </div>
       <div class="pane" id="aStepPane" hidden>
-        <h3>3. 발표 넘기기</h3>
-        <p class="stepnow">빔 화면 지금: <b id="aStepNow">인트로</b></p>
-        <button class="btn pri full" id="aNext">다음 · <span id="aNextLbl"></span></button>
-        <button class="btn sec full gap8" id="aPrev">이전 단계로</button>
+        <h3>3. 발표 화면 넘기기</h3>
+        <div class="steps" id="aSteps"></div>
+        <p class="tip">누른 화면이 빔에 바로 나와요. 1위 발표는 두구두구 카운트다운 뒤에 나옵니다.</p>
       </div>
       <div class="pane">
         <h3>초기화</h3>
@@ -434,18 +437,16 @@ function tick(){
   raf=parts.length?requestAnimationFrame(tick):0;
 }
 
-let ac=null;
-function audio(){if(!SOUND)return null;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}if(ac.state!=="running")ac.resume()}catch(e){ac=null}return ac}
-const SOUND=true;
-const live=()=>{if(!SOUND||!ac)return false;if(ac.state!=="running"){try{ac.resume()}catch(e){}}return ac.state!=="closed"};
-function noiseHit(t,vol,dur,freq){const a=ac,b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=.8;const g=a.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start(t)}
-function boom(t,vol){const a=ac,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.4);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.5)}
-function tone(f,t,v,dur){const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.05)}
-function drumroll(sec){if(!live())return;const t0=ac.currentTime;let t=0,gap=.11;while(t<sec){noiseHit(t0+t,.25+.5*(t/sec),.08,900);t+=gap;gap=Math.max(.035,gap*.965)}}
-function fanfare(){if(!live())return;const t=ac.currentTime;boom(t,.9);noiseHit(t,.7,1.6,5000);[[523,0,.4],[659,.12,.4],[784,.24,.4],[1047,.42,1.6]].forEach(([f,d,l])=>tone(f,t+d,.18,l))}
-function ding(){if(!live())return;const t=ac.currentTime;boom(t,.6);tone(784,t,.16,.6);tone(988,t+.1,.16,.6)}
-function beep(hi){if(!live())return;tone(hi?1320:880,ac.currentTime,.12,.18)}
-function gong(){if(!live())return;const t=ac.currentTime;boom(t,.8);tone(392,t,.16,1.2);tone(523,t+.05,.12,1.2)}
+/* 효과음: 파일 재생 방식 (assets/*.wav) */
+const SOUND=true,SFX={};let unlocked=false;
+["drumroll","ding","fanfare","beep","gong"].forEach(k=>{try{const a=new Audio("assets/"+k+".wav");a.preload="auto";SFX[k]=a}catch(e){}});
+function audio(){if(!SOUND||unlocked)return;unlocked=true;Object.values(SFX).forEach(a=>{try{a.muted=true;const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false;unlocked=false});else{a.pause();a.muted=false}}catch(e){a.muted=false}})}
+function sfx(k){if(!SOUND)return;const a=SFX[k];if(!a)return;try{a.muted=false;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{const b=document.getElementById("snd");if(b){b.hidden=false;b.textContent="소리가 막혀 있어요 · 여기를 한 번 눌러주세요"}})}catch(e){}}
+function drumroll(){sfx("drumroll")}
+function fanfare(){sfx("fanfare")}
+function ding(){sfx("ding")}
+function beep(){sfx("beep")}
+function gong(){sfx("gong")}
 
 /* ---------- 영상 미리 받기 ---------- */
 const V1="https://d8j0ntlcm91z4.cloudfront.net/user_3BQHlmYJeAU5gRPQghW98yx6oEH/hf_20261210_053707_b5cd3d06-76cc-47cf-bb00-cdca64e3be76.mp4",V4="https://d8j0ntlcm91z4.cloudfront.net/user_3BQHlmYJeAU5gRPQghW98yx6oEH/hf_20261210_053708_e60a40cd-b5d7-45e9-961c-26ba168953e8.mp4";
@@ -520,7 +521,7 @@ function startStage(){
   show("stage");drawQR();srefresh();clearInterval(spoll);
   let n=0;spoll=setInterval(()=>{if(++n%3===0||$("reveal").classList.contains("on"))srefresh();else if(!$("reveal").classList.contains("on"))spaint()},500);
 }
-$("snd").addEventListener("click",e=>{e.stopPropagation();audio();setTimeout(()=>{ding()},60);$("snd").textContent="효과음이 켜졌어요";setTimeout(()=>{$("snd").hidden=true},1500)});
+$("snd").addEventListener("click",e=>{e.stopPropagation();unlocked=false;audio();setTimeout(()=>{ding()},250);$("snd").textContent="효과음이 켜졌어요";setTimeout(()=>{$("snd").hidden=true},1500)});
 document.addEventListener("pointerdown",()=>{if(location.hash==="#stage"||location.hash==="#demo")audio()});
 
 /* ---------- 발표 ---------- */
@@ -530,7 +531,7 @@ function buildSteps(res){
   const s=["intro"];if(groups[2])s.push("r3");if(groups[1])s.push("r2");if(groups[0])s.push("win");s.push("sum");
   return {groups,steps:s,total:res.reduce((a,r)=>a+r.votes,0)};
 }
-const LABEL={intro:"인트로",r3:"3위 발표",r2:"2위 발표",win:"두구두구 → 1위 발표",sum:"전체 축하 화면"};
+const LABEL={intro:"발표 시작 화면",r3:"3위 발표",r2:"2위 발표",win:"1위 발표",sum:"전체 축하 화면"};
 function resetReveal(){loaded=false;loading=null;shown=-1;steps=[];clearTimeout(busy);busy=0}
 function enterReveal(){
   if(loaded)return Promise.resolve();
@@ -589,8 +590,9 @@ function apaint(){
   $("aReveal").disabled=p==="reveal";
   $("aReveal").textContent=p==="voting"?"마감하고 결과 보기 · 빔에서 발표":"결과 보기 · 빔에서 발표 시작";
   $("aStepPane").hidden=p!=="reveal";
-  if(p==="reveal"&&res){const s=buildSteps(res).steps,i=Math.min(st.step,s.length-1);$("aStepNow").textContent=LABEL[s[i]];
-    $("aNext").disabled=i>=s.length-1;$("aNextLbl").textContent=i<s.length-1?LABEL[s[i+1]]:"마지막 화면입니다";$("aPrev").disabled=i<=0}
+  if(p==="reveal"&&res){const s=buildSteps(res).steps,i=Math.min(st.step,s.length-1);
+    const key=s.join(",")+"|"+i;if($("aSteps").dataset.k!==key){$("aSteps").dataset.k=key;
+      $("aSteps").innerHTML=s.map((x,k)=>`<button class="btn sec full${k===i?" now":""}" data-i="${k}"><span>${LABEL[x]}</span><small>${k===i?"빔에 나오는 중":k<i?"지나감":""}</small></button>`).join("")}}
 }
 async function arefresh(){try{take(await rpc("vote_status"));if(st.phase==="reveal"&&!res)res=await rpc("get_results",{p_pin:pin})}catch(e){}apaint()}
 function openPanel(){$("alog").hidden=true;$("apanel").hidden=false;arefresh();clearInterval(apoll);let n=0;apoll=setInterval(()=>{if(++n%2===0)arefresh();else apaint()},1000)}
@@ -608,8 +610,7 @@ $("aPeek").addEventListener("click",async e=>{
   try{const r=await rpc("get_results",{p_pin:pin});ol.innerHTML=r.length?r.map((x,i)=>`<li><span><b>${i+1}</b>${esc(x.name)}</span><span>${Number(x.votes)}표</span></li>`).join(""):`<li>아직 표가 없어요.</li>`;ol.hidden=false;e.currentTarget.textContent="미리보기 닫기"}catch(err){$("aerr").textContent="결과를 불러오지 못했어요."}
 });
 $("aReveal").addEventListener("click",async e=>{try{res=await rpc("get_results",{p_pin:pin})}catch(err){}await act("admin_reveal",{},e.currentTarget)});
-$("aNext").addEventListener("click",e=>act("admin_step",{p_step:st.step+1},e.currentTarget));
-$("aPrev").addEventListener("click",e=>act("admin_step",{p_step:Math.max(0,st.step-1)},e.currentTarget));
+$("aSteps").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;act("admin_step",{p_step:+b.dataset.i},b)});
 $("aReset").addEventListener("click",async e=>{
   if(Date.now()-resetArm>4000){resetArm=Date.now();e.currentTarget.textContent="정말 지울까요? 한 번 더 누르세요";return}
   const btn=e.currentTarget;const ok=await act("admin_reset",{},btn);btn.textContent="모든 표 지우고 처음부터";
