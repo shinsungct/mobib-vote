@@ -502,7 +502,7 @@ function enterReveal(){
 function paintStep(s){
   document.querySelectorAll(".rstep").forEach(r=>r.classList.toggle("on",r.dataset.s===s));
   $("spot").classList.toggle("on",s!=="intro"&&s!=="sum");
-  $("rhint").style.visibility=(s==="intro"||s==="r3"||s==="r2")?"visible":"hidden";
+  $("rhint").style.visibility=(location.hash==="#demo"&&s!=="win")?"visible":"hidden";
 }
 function go(i){
   if(!steps.length)return;i=Math.max(0,Math.min(i,steps.length-1));if(i===shown)return;
@@ -569,12 +569,26 @@ $("aReset").addEventListener("click",async e=>{
 });
 function startAdmin(){show("admin");if(pin)openPanel()}
 
+/* ---------- 발표 미리보기 (샘플 결과) ---------- */
+function startDemo(){
+  preload($("wvid"),V4);resetReveal();
+  const sample=[{name:"김지혜",votes:12},{name:"유하나",votes:8},{name:"강상원",votes:8},{name:"김유신",votes:5},{name:"이창원",votes:3}];
+  const b=buildSteps(sample);steps=b.steps;const G=b.groups;
+  $("rtotal").textContent=`총 ${b.total}표가 모였습니다. (미리보기용 샘플 결과)`;
+  const fill=(k,g)=>{const el=$("n"+k);el.textContent=g.names.map(n=>n+" 님").join(" · ");el.classList.toggle("multi",g.names.length>1);$("v"+k).textContent=`${g.votes}표`+(g.names.length>1?" · 공동 수상":"")};
+  fill(3,G[2]);fill(2,G[1]);
+  $("l1").textContent="1위는";$("n1").textContent=G[0].names.join(" · ")+" 님";$("v1").textContent=`${G[0].votes}표 · 축하드립니다!`;
+  $("pod").innerHTML=G.slice(0,3).map((g,i)=>`<div><b>${i+1}위</b>${esc(g.names.join(" · "))}</div>`).join("");
+  loaded=true;show("reveal");shown=-1;go(0);
+  $("rhint").textContent="미리보기 · 화면을 눌러 다음 단계로";
+}
 /* ---------- 라우팅 ---------- */
 function route(){
   [vpoll,spoll,apoll].forEach(clearInterval);
   const h=location.hash;
   if(h==="#stage")return startStage();
   if(h==="#admin")return startAdmin();
+  if(h==="#demo")return startDemo();
   if(store.get("mobib26_done"))return showDone(false);
   startVote();
 }
