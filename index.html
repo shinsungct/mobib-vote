@@ -410,8 +410,8 @@ function tick(){
 }
 
 let ac=null;
-function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){ac=null}return ac}
-const live=()=>ac&&ac.state==="running";
+function audio(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}if(ac.state!=="running")ac.resume()}catch(e){ac=null}return ac}
+const live=()=>{if(!ac)return false;if(ac.state!=="running"){try{ac.resume()}catch(e){}}return ac.state!=="closed"};
 function noiseHit(t,vol,dur,freq){const a=ac,b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=.8;const g=a.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start(t)}
 function boom(t,vol){const a=ac,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.4);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.5)}
 function tone(f,t,v,dur){const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.05)}
@@ -494,8 +494,8 @@ function startStage(){
   show("stage");drawQR();srefresh();clearInterval(spoll);
   let n=0;spoll=setInterval(()=>{if(++n%3===0||$("reveal").classList.contains("on"))srefresh();else if(!$("reveal").classList.contains("on"))spaint()},500);
 }
-$("snd").addEventListener("click",()=>{audio();$("snd").hidden=true});
-document.addEventListener("pointerdown",()=>{if(location.hash==="#stage"){audio();if(live())$("snd").hidden=true}});
+$("snd").addEventListener("click",e=>{e.stopPropagation();audio();setTimeout(()=>{ding()},60);$("snd").textContent="효과음이 켜졌어요";setTimeout(()=>{$("snd").hidden=true},1200)});
+document.addEventListener("pointerdown",()=>{if(location.hash==="#stage"||location.hash==="#demo")audio()});
 
 /* ---------- 발표 ---------- */
 let steps=[],shown=-1,busy=0,loaded=false,loading=null;
